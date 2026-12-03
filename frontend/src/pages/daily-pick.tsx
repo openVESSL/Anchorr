@@ -11,9 +11,11 @@ import { useT } from "@/lib/i18n"
 // Same limit as DAILY_PICK_MAX_INTERVAL_MINUTES in utils/validation.js
 const MAX_INTERVAL_MINUTES = 35791
 
+// Mirrors the server: only "" or no value means "not set", and only plain numbers are read
 function isValidInterval(value: unknown) {
-  const text = String(value ?? "").trim()
-  if (text === "") return true
+  if (value === "" || value === null || value === undefined) return true
+  if (typeof value !== "string" && typeof value !== "number") return false
+  const text = String(value).trim()
   const minutes = /^\d+$/.test(text) ? Number(text) : NaN
   return minutes >= 1 && minutes <= MAX_INTERVAL_MINUTES
 }
@@ -23,8 +25,12 @@ export function DailyPickPage() {
   const form = useSettingsForm({ DAILY_RANDOM_PICK_ENABLED: "false", DAILY_RANDOM_PICK_CHANNEL_ID: "", DAILY_RANDOM_PICK_INTERVAL: "1440" })
 
   const [sending, setSending] = useState(false)
+  // Text the browser cannot read as a number arrives as "", which would quietly mean the default
+  const [unreadable, setUnreadable] = useState(false)
   // A value saved before the limit existed stops the pick; say so as soon as the page opens
-  const intervalError = isValidInterval(form.values.DAILY_RANDOM_PICK_INTERVAL)
+  const intervalValid =
+    isValidInterval(form.values.DAILY_RANDOM_PICK_INTERVAL) && !(unreadable && form.values.DAILY_RANDOM_PICK_INTERVAL === "")
+  const intervalError = intervalValid
     ? form.errors.DAILY_RANDOM_PICK_INTERVAL
     : t("Enter whole minutes from 1 to {max}. The daily pick cannot run with this value.", { max: MAX_INTERVAL_MINUTES })
 
@@ -62,7 +68,10 @@ export function DailyPickPage() {
             max={MAX_INTERVAL_MINUTES}
             className="w-32"
             value={String(form.values.DAILY_RANDOM_PICK_INTERVAL ?? "")}
-            onChange={(e) => form.set("DAILY_RANDOM_PICK_INTERVAL", e.target.value)}
+            onChange={(e) => {
+              setUnreadable(e.currentTarget.validity.badInput)
+              form.set("DAILY_RANDOM_PICK_INTERVAL", e.target.value)
+            }}
           />
         </Field>
       </Section>
