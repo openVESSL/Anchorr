@@ -110,9 +110,9 @@ test("the longest allowed interval still schedules the pick", (t) => {
   const timers = t.mock.method(globalThis, "setInterval", () => 1);
   t.mock.method(globalThis, "clearInterval", () => {});
 
-  configure(t, { DAILY_RANDOM_PICK_ENABLED: "true", DAILY_RANDOM_PICK_INTERVAL: "35790" });
+  configure(t, { DAILY_RANDOM_PICK_ENABLED: "true", DAILY_RANDOM_PICK_INTERVAL: "35791" });
   scheduleDailyRandomPick(discord.client);
 
   assert.equal(timers.mock.callCount(), 1);
-  assert.equal(timers.mock.calls[0].arguments[1], 35790 * 60000);
+  assert.equal(timers.mock.calls[0].arguments[1], 35791 * 60000);
 });

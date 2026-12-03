@@ -6,7 +6,7 @@
 import Joi from "joi";
 
 // setInterval cannot wait longer than 2^31 - 1 ms (about 24.8 days)
-export const DAILY_PICK_MAX_INTERVAL_MINUTES = Math.floor(2 ** 31 / 60000) - 1;
+export const DAILY_PICK_MAX_INTERVAL_MINUTES = Math.floor((2 ** 31 - 1) / 60000);
 
 /** The daily pick interval in whole minutes, or NaN when the value is not a plain number. */
 export function dailyPickIntervalMinutes(value) {
