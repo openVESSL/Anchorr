@@ -189,8 +189,8 @@ test("a refused Seerr redirect is reported as unreachable, without Seerr's addre
   assert.equal(getSeerrErrorMessage(err), translate("seerr_request_errors.unreachable"));
 });
 
-test("network failures on the way to Seerr are reported as unreachable", () => {
-  for (const code of ["ECONNRESET", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH", "ENETWORK"]) {
+test("network failures, or something other than Seerr answering, are reported as unreachable", () => {
+  for (const code of ["ECONNRESET", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH", "ENETWORK", "ENOTSEERR"]) {
     const err = Object.assign(new Error(`fetch failed: ${code}`), { code });
     assert.equal(getSeerrErrorMessage(err), translate("seerr_request_errors.unreachable"), code);
   }

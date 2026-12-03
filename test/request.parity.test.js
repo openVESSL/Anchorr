@@ -238,9 +238,9 @@ test("guest: a Seerr answer without a user is an error, never a new guest or a s
   });
   t.after(() => server.close());
 
-  await assert.rejects(ensureGuestUser({ seerrUrl: server.url, apiKey: "k", guestUserId: "100" }), /without a user/);
+  await assert.rejects(ensureGuestUser({ seerrUrl: server.url, apiKey: "k", guestUserId: "100" }), { code: "ENOTSEERR", message: /without a user/ });
   assert.equal(server.requests.filter((r) => r.method === "POST").length, 0, "no guest is created");
-  await assert.rejects(ensureGuestUser({ seerrUrl: server.url, apiKey: "k" }), /without a user id/);
+  await assert.rejects(ensureGuestUser({ seerrUrl: server.url, apiKey: "k" }), { code: "ENOTSEERR", message: /without a user id/ });
 });
 
 test("guest: the auto-approve switch flips only that permission bit", async (t) => {

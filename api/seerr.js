@@ -458,6 +458,9 @@ function seerrCall(method, seerrUrl, apiKey, path, data) {
   });
 }
 
+// The address answers, but not like Seerr (e.g. a proxy login page); members hear "unreachable"
+const notSeerrError = (message) => Object.assign(new Error(message), { code: "ENOTSEERR" });
+
 /**
  * Returns the guest account id, creating it when missing. The account can only request
  * (plus auto-approve if asked); the admin tunes quota and permissions in Seerr.
@@ -467,7 +470,7 @@ export async function ensureGuestUser({ seerrUrl, apiKey, guestUserId = null, au
   if (guestUserId) {
     try {
       const { data: user } = await seerrCall("get", seerrUrl, apiKey, `/user/${parseInt(guestUserId, 10)}`);
-      if (!user || typeof user !== "object") throw new Error(`Seerr answered GET /user/${guestUserId} without a user; check the Seerr URL`);
+      if (!user || typeof user !== "object") throw notSeerrError(`Seerr answered GET /user/${guestUserId} without a user; check the Seerr URL`);
       // After a Seerr reinstall the saved id can belong to a real person
       if (user?.email === GUEST_EMAIL) return Number(guestUserId);
       logger.warn(`[SEERR] Seerr user ${guestUserId} is not the guest account (Seerr was reset?), looking for the guest again`);
@@ -485,7 +488,7 @@ export async function ensureGuestUser({ seerrUrl, apiKey, guestUserId = null, au
       password: crypto.randomBytes(24).toString("base64url"),
       permissions,
     });
-    if (!isSeerrUserId(data?.id)) throw new Error("Seerr answered the guest account creation without a user id; check the Seerr URL");
+    if (!isSeerrUserId(data?.id)) throw notSeerrError("Seerr answered the guest account creation without a user id; check the Seerr URL");
     logger.info(`[SEERR] Created guest user "${GUEST_USERNAME}" (id ${data.id}) for Discord users without a linked account`);
     return data.id;
   } catch (err) {
