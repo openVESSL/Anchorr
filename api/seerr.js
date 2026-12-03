@@ -380,7 +380,7 @@ function findMappedSeerrUserId(discordUserId, userMappings) {
  * Create a media request on behalf of a Discord user. It always runs as a Seerr user
  * (x-api-user): the mapped account, or the guest account for unmapped users, so Seerr
  * applies that user's permissions, quota and auto-approval. Never as the API key owner.
- * @param {number|string|Function} [params.guestUserId] guest account id, or an async resolver
+ * @param {number|string|Function} [params.guestUserId] guest account id, or an async resolver ({ seerrUrl, apiKey })
  * @throws {NoSeerrUserError} when the user is not mapped and there is no guest account
  */
 export async function sendRequest({
@@ -404,8 +404,8 @@ export async function sendRequest({
     logger.warn(`[SEERR] Ignoring the link of Discord user ${discordUserId}: "${mappedUserId}" is not a Seerr user id`);
     mappedUserId = null;
   }
-  // guestUserId may be a resolver, only called when the user has no mapping
-  const guest = mappedUserId === null && typeof guestUserId === "function" ? await guestUserId() : guestUserId;
+  // guestUserId may be a resolver, only called when the user has no mapping; it asks the Seerr this request goes to
+  const guest = mappedUserId === null && typeof guestUserId === "function" ? await guestUserId({ seerrUrl, apiKey }) : guestUserId;
   const seerrUserId = mappedUserId ?? (isSeerrUserId(guest) ? guest : null);
   if (seerrUserId === null) throw new NoSeerrUserError(discordUserId);
 
@@ -458,6 +458,9 @@ function seerrCall(method, seerrUrl, apiKey, path, data) {
   });
 }
 
+// The address answers, but not like Seerr (e.g. a proxy login page); members hear "unreachable"
+const notSeerrError = (message) => Object.assign(new Error(message), { code: "ENOTSEERR" });
+
 /**
  * Returns the guest account id, creating it when missing. The account can only request
  * (plus auto-approve if asked); the admin tunes quota and permissions in Seerr.
@@ -466,8 +469,11 @@ function seerrCall(method, seerrUrl, apiKey, path, data) {
 export async function ensureGuestUser({ seerrUrl, apiKey, guestUserId = null, autoApprove = false }) {
   if (guestUserId) {
     try {
-      await seerrCall("get", seerrUrl, apiKey, `/user/${parseInt(guestUserId, 10)}`);
-      return Number(guestUserId);
+      const { data: user } = await seerrCall("get", seerrUrl, apiKey, `/user/${parseInt(guestUserId, 10)}`);
+      if (!user || typeof user !== "object") throw notSeerrError(`Seerr answered GET /user/${guestUserId} without a user; check the Seerr URL`);
+      // After a Seerr reinstall the saved id can belong to a real person
+      if (user?.email === GUEST_EMAIL) return Number(guestUserId);
+      logger.warn(`[SEERR] Seerr user ${guestUserId} is not the guest account (Seerr was reset?), looking for the guest again`);
     } catch (err) {
       if (err?.response?.status !== 404) throw err;
       logger.warn(`[SEERR] Guest user ${guestUserId} no longer exists in Seerr, creating a new one`);
@@ -482,6 +488,7 @@ export async function ensureGuestUser({ seerrUrl, apiKey, guestUserId = null, au
       password: crypto.randomBytes(24).toString("base64url"),
       permissions,
     });
+    if (!isSeerrUserId(data?.id)) throw notSeerrError("Seerr answered the guest account creation without a user id; check the Seerr URL");
     logger.info(`[SEERR] Created guest user "${GUEST_USERNAME}" (id ${data.id}) for Discord users without a linked account`);
     return data.id;
   } catch (err) {
@@ -499,6 +506,7 @@ export async function ensureGuestUser({ seerrUrl, apiKey, guestUserId = null, au
 export async function setGuestAutoApprove({ seerrUrl, apiKey, guestUserId, autoApprove }) {
   const id = parseInt(guestUserId, 10);
   const { data: user } = await seerrCall("get", seerrUrl, apiKey, `/user/${id}`);
+  if (user?.email !== GUEST_EMAIL) throw new Error(`Seerr user ${id} is not the guest account, its permissions were left alone`);
   const current = Number(user.permissions) || 0;
   const next = autoApprove ? current | PERMISSION_AUTO_APPROVE : current & ~PERMISSION_AUTO_APPROVE;
   if (next !== current) await seerrCall("put", seerrUrl, apiKey, `/user/${id}`, { permissions: next });
