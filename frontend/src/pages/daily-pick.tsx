@@ -68,10 +68,9 @@ export function DailyPickPage() {
             max={MAX_INTERVAL_MINUTES}
             className="w-32"
             value={String(form.values.DAILY_RANDOM_PICK_INTERVAL ?? "")}
-            onChange={(e) => {
-              setUnreadable(e.currentTarget.validity.badInput)
-              form.set("DAILY_RANDOM_PICK_INTERVAL", e.target.value)
-            }}
+            // onInput fires on every keystroke; onChange is skipped while the value stays ""
+            onInput={(e) => setUnreadable(e.currentTarget.validity.badInput)}
+            onChange={(e) => form.set("DAILY_RANDOM_PICK_INTERVAL", e.target.value)}
           />
         </Field>
       </Section>
