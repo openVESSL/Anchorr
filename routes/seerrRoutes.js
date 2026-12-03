@@ -63,7 +63,7 @@ router.get("/seerr-users", authenticateToken, async (req, res) => {
       });
       logger.info("[SEERR USERS API] ✅ Users fetched successfully (real-time)");
     } catch (fetchErr) {
-      logger.error("[SEERR USERS API] Failed to fetch users:", fetchErr.message);
+      logger.error(`[SEERR USERS API] Failed to fetch users: ${fetchErr.message}`);
       throw fetchErr;
     }
 
@@ -101,11 +101,8 @@ router.get("/seerr-users", authenticateToken, async (req, res) => {
     logger.info(`[SEERR USERS API] ✅ Returning ${users.length} users (real-time)`);
     res.json({ success: true, users, fetchedRealtime: true });
   } catch (err) {
-    logger.error("[SEERR USERS API] Error:", err.message);
-    if (err.response) {
-      logger.error("[SEERR USERS API] Response status:", err.response.status);
-      logger.error("[SEERR USERS API] Response data:", err.response.data);
-    }
+    // Only the error itself, never Seerr's error answer
+    logger.error(`[SEERR USERS API] Error: ${err.message}`);
     res.status(500).json({ success: false, message: err.message });
   }
 });
