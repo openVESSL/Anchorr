@@ -6,6 +6,7 @@ import test, { after, before } from "node:test";
 import { NoSeerrUserError, ensureGuestUser, sendRequest, setGuestAutoApprove } from "../api/seerr.js";
 import { getGuestUserId } from "../bot/guestUser.js";
 import { readConfig, writeConfig } from "../utils/configFile.js";
+import logger from "../utils/logger.js";
 import { applyConfig } from "./helpers/config.js";
 import { startFakeServer } from "./helpers/http.js";
 
@@ -99,6 +100,21 @@ test("a Seerr error is passed to the caller", async () => {
     (err) => err.response?.status === 403
   );
   await failing.close();
+});
+
+test("a failed request logs Seerr's message, never the rest of its answer", async (t) => {
+  const errors = t.mock.method(logger, "error", () => {});
+  const failing = await startFakeServer({
+    "POST /api/v1/request": () => ({ status: 500, json: { message: "Quota exceeded", user: { email: "alice@example.com" } } }),
+  });
+  t.after(() => failing.close());
+
+  await assert.rejects(
+    sendRequest({ seerrUrl: failing.url, apiKey: "k", tmdbId: "1", mediaType: "movie", discordUserId: "d-mapped", userMappings: MAPPINGS })
+  );
+  const line = errors.mock.calls.at(-1).arguments[0];
+  assert.match(line, /HTTP 500\): Quota exceeded$/);
+  assert.doesNotMatch(line, /alice@example\.com/);
 });
 
 // ----- guest account -----

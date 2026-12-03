@@ -435,7 +435,9 @@ export async function sendRequest({
     return response.data;
   } catch (err) {
     const status = err?.response?.status;
-    const details = err?.response?.data ? JSON.stringify(err.response.data) : err.message;
+    // Only Seerr's own message: the rest of its answer can hold user data
+    const seerrMessage = err?.response?.data?.message;
+    const details = typeof seerrMessage === "string" && seerrMessage ? seerrMessage.slice(0, 300) : err.message;
     logger.error(`[SEERR] Request failed${status ? ` (HTTP ${status})` : ""}: ${details}`);
     throw err;
   }
