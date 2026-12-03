@@ -162,7 +162,9 @@ export function buildItemNotification(data, { details, omdb, imdbId, batch }) {
   const single = !(batch.episodeCount > 1);
   const runtime = runtimeOf(data, details, omdb) ?? t("embeds.unknown");
   const rating = omdb?.imdbRating ? `${omdb.imdbRating}/10` : t("embeds.not_available");
-  const genreList = clip(Array.isArray(data.Genres) ? data.Genres.join(", ") : data.Genres || omdb?.Genre || t("embeds.unknown"), FIELD_MAX);
+  // Discord refuses an empty field value, so an empty genre list falls back like a missing one
+  const jellyfinGenres = Array.isArray(data.Genres) ? data.Genres.filter(Boolean).join(", ") : data.Genres;
+  const genreList = clip(jellyfinGenres || omdb?.Genre || t("embeds.unknown"), FIELD_MAX);
   const overview = clip(data.Overview?.trim() || omdb?.Plot || t("embeds.no_description"), FIELD_MAX);
   const heading = headingOf(data, batch);
   const author = clip(heading.author, TITLE_MAX);

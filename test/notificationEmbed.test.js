@@ -86,3 +86,16 @@ test("short texts stay exactly as they are", (t) => {
   assert.equal(json.title, "The Matrix (1999)");
   assert.ok(json.fields.some((f) => f.value === "Neo wakes up."));
 });
+
+test("an item without genres still gets a genre field Discord accepts", (t) => {
+  t.after(applyConfig({ JELLYFIN_BASE_URL: "https://jf.example.com", LANGUAGE: "en" }));
+  const genreOf = (Genres, omdb = null) => {
+    const movie = { ItemType: "Movie", ItemId: "m5", ServerId: "srv", Name: "No Genre", Year: 2024, Overview: "x", Genres };
+    const json = buildItemNotification(movie, { details: null, omdb, imdbId: null, batch: {} }).embed.toJSON();
+    return json.fields.find((f) => f.name === "Genre")?.value;
+  };
+  assert.equal(genreOf([]), "Unknown", "an empty list falls back instead of an empty field");
+  assert.equal(genreOf(["", null]), "Unknown", "blank entries count as none");
+  assert.equal(genreOf([], { Genre: "Drama" }), "Drama", "Seerr's genres fill in when Jellyfin has none");
+  assert.equal(genreOf(["Horror", "", "Comedy"]), "Horror, Comedy");
+});
