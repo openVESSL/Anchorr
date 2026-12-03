@@ -202,8 +202,7 @@ test("guest: a lookup still running for the old Seerr is not reused after a chan
   t.after(applyConfig({ SEERR_URL: oldSeerr.url, SEERR_API_KEY: "k", SEERR_GUEST_USER_ID: "100" }));
 
   const oldLookup = getGuestUserId();
-  const restoreUrl = applyConfig({ SEERR_URL: newSeerr.url });
-  t.after(restoreUrl);
+  applyConfig({ SEERR_URL: newSeerr.url }); // the restore registered above puts the original URL back
   assert.equal(await getGuestUserId(), 101, "the new Seerr is asked, not the old lookup");
 
   release();
@@ -229,6 +228,19 @@ test("guest: when Seerr fails the check, the member hears about Seerr, not about
     sendRequest({ seerrUrl: server.url, apiKey: "k", tmdbId: "1", mediaType: "movie", discordUserId: "d-stranger", userMappings: MAPPINGS, guestUserId: getGuestUserId }),
     (err) => !(err instanceof NoSeerrUserError) && err.response?.status === 500
   );
+});
+
+test("guest: a Seerr answer without a user is an error, never a new guest or a saved 'undefined'", async (t) => {
+  // e.g. a proxy login page answering 200 instead of Seerr
+  const server = await startFakeServer({
+    "GET /api/v1/user/100": () => ({ json: "<html>login</html>" }),
+    "POST /api/v1/user": () => ({ json: "<html>login</html>" }),
+  });
+  t.after(() => server.close());
+
+  await assert.rejects(ensureGuestUser({ seerrUrl: server.url, apiKey: "k", guestUserId: "100" }), /without a user/);
+  assert.equal(server.requests.filter((r) => r.method === "POST").length, 0, "no guest is created");
+  await assert.rejects(ensureGuestUser({ seerrUrl: server.url, apiKey: "k" }), /without a user id/);
 });
 
 test("guest: the auto-approve switch flips only that permission bit", async (t) => {

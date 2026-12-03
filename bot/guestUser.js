@@ -33,7 +33,9 @@ function resolveGuestUser({ seerrUrl = settings.SEERR_URL, apiKey = settings.SEE
       });
       // Seerr may have changed while this ran; then the id is not the saved Seerr's
       if (isSavedSeerr() && String(id) !== String(settings.SEERR_GUEST_USER_ID ?? "")) {
-        updateConfig({ SEERR_GUEST_USER_ID: String(id) });
+        if (!updateConfig({ SEERR_GUEST_USER_ID: String(id) })) {
+          logger.error(`Could not save the Seerr guest account id ${id}; it is looked up again on the next request`);
+        }
       }
       return Number(id);
     } finally {
@@ -56,5 +58,8 @@ export function prepareGuestUser() {
 /** Guest id for a request, checked against Seerr each time: after a Seerr reset the saved id can be a real person. */
 export function getGuestUserId(seerr) {
   // Seerr errors reach the member as "Seerr unreachable", not as "not linked"
-  return resolveGuestUser(seerr);
+  return resolveGuestUser(seerr).catch((err) => {
+    logger.warn(`[SEERR] Guest account check failed: ${err.message}`);
+    throw err;
+  });
 }

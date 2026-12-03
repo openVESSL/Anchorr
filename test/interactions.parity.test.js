@@ -189,6 +189,13 @@ test("a refused Seerr redirect is reported as unreachable, without Seerr's addre
   assert.equal(getSeerrErrorMessage(err), translate("seerr_request_errors.unreachable"));
 });
 
+test("network failures on the way to Seerr are reported as unreachable", () => {
+  for (const code of ["ECONNRESET", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH", "ENETWORK"]) {
+    const err = Object.assign(new Error(`fetch failed: ${code}`), { code });
+    assert.equal(getSeerrErrorMessage(err), translate("seerr_request_errors.unreachable"), code);
+  }
+});
+
 test("a failing Discord delete is logged, and the private answer still goes out", async (t) => {
   const warnings = t.mock.method(logger, "warn", () => {});
   const interaction = command("search", { title: "seerr is down" });

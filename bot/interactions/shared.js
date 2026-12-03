@@ -166,7 +166,8 @@ export function getSeerrErrorMessage(err) {
     if (msg) return t("seerr_request_errors.generic", { msg });
   }
   // EREDIRECT: Seerr redirected elsewhere; its message names Seerr's address
-  if (["ECONNREFUSED", "ETIMEDOUT", "ENOTFOUND", "EREDIRECT"].includes(err.code)) {
+  const unreachable = ["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH", "ENETWORK", "EREDIRECT"];
+  if (unreachable.includes(err.code)) {
     return t("seerr_request_errors.unreachable");
   }
   return t("seerr_request_errors.unknown", { msg: err.message || "unknown error" });

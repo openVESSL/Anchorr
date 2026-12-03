@@ -5,7 +5,7 @@ import rateLimit from "express-rate-limit";
 import { setGuestAutoApprove } from "../api/seerr.js";
 import { restartBot, startBot } from "../bot/botManager.js";
 import { scheduleDailyRandomPick } from "../bot/dailyPick.js";
-import { prepareGuestUser } from "../bot/guestUser.js";
+import { getGuestUserId, prepareGuestUser } from "../bot/guestUser.js";
 import { botState } from "../bot/botState.js";
 import { authenticateToken } from "../utils/auth.js";
 import { CONFIG_PATH, loadSettings, readConfig, writeConfig } from "../utils/configFile.js";
@@ -130,8 +130,8 @@ router.post(
 
     // The auto-approve switch only governs the guest account; mapped users keep their own Seerr permissions
     if (oldAutoApprove !== settings.SEERR_AUTO_APPROVE) {
-      // prepareGuestUser checks the saved id first, so a real person's permissions are never changed
-      prepareGuestUser()
+      // getGuestUserId checks the saved id first, so a real person's permissions are never changed
+      getGuestUserId()
         .then(
           (guestUserId) =>
             guestUserId !== null &&
