@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.0.1] - 2026-12-03
+
+### Fixed
+
+- **Requests never run as the wrong Seerr user.** After a Seerr reset or a change of the Seerr address or API key, the saved guest account could belong to a real person, and requests from members without a linked account ran as that person. Anchorr now checks the guest account with Seerr before every request and creates it again when needed.
+- **Members see Seerr problems as Seerr problems.** When Seerr is down or something else answers at its address, members without a linked account get "Seerr unreachable" instead of being asked to link their account.
+- **Long notifications are posted again.** Long titles, overviews, director lists and episode lists are cut to Discord's limits instead of making Discord reject the whole notification.
+- **The daily pick no longer posts every millisecond.** Intervals longer than about 24.8 days (35791 minutes) overflowed the timer. Such values are now refused, and the Daily pick page shows a stored value that is out of range as soon as it opens.
+- **Logs no longer contain answers from Seerr and Discord.** Failed requests log Seerr's error message on one line instead of its whole answer, and loading the Seerr user list no longer logs that list.
+
+### Security
+
+- Updated `ws` to 8.23.1 (GHSA-37g9-w4hg-h9qr, high): automatic pong responses could exhaust memory.
+
+### Changed
+
+- The daily pick interval accepts whole minutes from 1 to 35791. A backup with a larger interval (1.x allowed up to 525600) is refused on restore; change that value in the backup file and restore it again.
+
+---
+
 ## [2.0.0] - 2026-11-21
 
 Anchorr 2.0 is a rebuild of the setup, the dashboard and how Anchorr talks to Jellyfin and Seerr. The bot's commands and messages work as before. Your configuration is upgraded automatically, and the config folder from 1.x is kept as `backup-1.x`.
