@@ -374,5 +374,5 @@
   "Mention the requester in the announcement": "Nämn den som frågade i meddelandet",
   "Tags whoever requested it, from Discord or in Seerr with a linked account, so everyone in the channel sees who asked for it.": "Taggar den som frågade efter det, från Discord eller i Seerr med ett länkat konto, så att alla i kanalen ser vem som ville ha det.",
   "Seerr is not set up yet. Finish its own setup first, then try again": "Seerr är inte konfigurerat ännu. Slutför först dess egen konfiguration och försök sedan igen",
-  "Enter whole minutes from 1 to {max}. No pick is posted until this is fixed.": "Ange hela minuter från 1 till {max}. Inga tips postas förrän detta är åtgärdat."
+  "Enter whole minutes from 1 to {max}. The daily pick cannot run with this value.": "Ange hela minuter från 1 till {max}. Dagens tips kan inte köras med det här värdet."
 }

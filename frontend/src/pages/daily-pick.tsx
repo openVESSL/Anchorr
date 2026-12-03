@@ -24,11 +24,9 @@ export function DailyPickPage() {
 
   const [sending, setSending] = useState(false)
   // A value saved before the limit existed stops the pick; say so as soon as the page opens
-  const intervalError =
-    form.errors.DAILY_RANDOM_PICK_INTERVAL ??
-    (isValidInterval(form.values.DAILY_RANDOM_PICK_INTERVAL)
-      ? undefined
-      : t("Enter whole minutes from 1 to {max}. No pick is posted until this is fixed.", { max: MAX_INTERVAL_MINUTES }))
+  const intervalError = isValidInterval(form.values.DAILY_RANDOM_PICK_INTERVAL)
+    ? form.errors.DAILY_RANDOM_PICK_INTERVAL
+    : t("Enter whole minutes from 1 to {max}. The daily pick cannot run with this value.", { max: MAX_INTERVAL_MINUTES })
 
   async function test() {
     setSending(true)

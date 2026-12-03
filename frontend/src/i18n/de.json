@@ -374,5 +374,5 @@
   "Mention the requester in the announcement": "Anfragende in der Ankündigung erwähnen",
   "Tags whoever requested it, from Discord or in Seerr with a linked account, so everyone in the channel sees who asked for it.": "Erwähnt alle, die es angefragt haben, über Discord oder in Seerr mit verknüpftem Konto, sodass alle im Kanal sehen, wer es wollte.",
   "Seerr is not set up yet. Finish its own setup first, then try again": "Seerr ist noch nicht eingerichtet. Schließe zuerst die Einrichtung von Seerr ab und versuche es dann erneut",
-  "Enter whole minutes from 1 to {max}. No pick is posted until this is fixed.": "Gib ganze Minuten von 1 bis {max} ein. Bis dahin wird keine Empfehlung gepostet."
+  "Enter whole minutes from 1 to {max}. The daily pick cannot run with this value.": "Gib ganze Minuten von 1 bis {max} ein. Mit diesem Wert kann die Tagesempfehlung nicht laufen."
 }
