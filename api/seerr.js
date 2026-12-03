@@ -435,9 +435,14 @@ export async function sendRequest({
     return response.data;
   } catch (err) {
     const status = err?.response?.status;
-    // Only Seerr's own message: the rest of its answer can hold user data
+    // Only Seerr's own message, on one line: the rest of its answer can hold user data
     const seerrMessage = err?.response?.data?.message;
-    const details = typeof seerrMessage === "string" && seerrMessage ? seerrMessage.slice(0, 300) : err.message;
+    const details =
+      typeof seerrMessage === "string" && seerrMessage
+        ? seerrMessage.replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 300)
+        : status
+          ? "no message from Seerr"
+          : err.message;
     logger.error(`[SEERR] Request failed${status ? ` (HTTP ${status})` : ""}: ${details}`);
     throw err;
   }

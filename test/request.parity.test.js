@@ -117,6 +117,23 @@ test("a failed request logs Seerr's message, never the rest of its answer", asyn
   assert.doesNotMatch(line, /alice@example\.com/);
 });
 
+test("a failed request without a Seerr message, or with line breaks in it, still logs one clean line", async (t) => {
+  const errors = t.mock.method(logger, "error", () => {});
+  let answer;
+  const failing = await startFakeServer({ "POST /api/v1/request": () => answer });
+  t.after(() => failing.close());
+  const send = () =>
+    assert.rejects(sendRequest({ seerrUrl: failing.url, apiKey: "k", tmdbId: "1", mediaType: "movie", discordUserId: "d-mapped", userMappings: MAPPINGS }));
+
+  answer = { status: 502, json: "<html>Bad Gateway</html>" }; // a proxy, not Seerr
+  await send();
+  assert.match(errors.mock.calls.at(-1).arguments[0], /HTTP 502\): no message from Seerr$/);
+
+  answer = { status: 500, json: { message: "boom\n2026-01-01 info: fake line\u001b[31m" } };
+  await send();
+  assert.doesNotMatch(errors.mock.calls.at(-1).arguments[0], /[\n\u001b]/);
+});
+
 // ----- guest account -----
 
 async function fakeUsers(users) {

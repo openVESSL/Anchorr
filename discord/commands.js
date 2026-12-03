@@ -111,9 +111,6 @@ export async function registerCommands(rest, botId, guildId, logger) {
     }
   } catch (err) {
     logger.error(`❌ Failed to register Discord commands: ${err.message}`);
-    if (err.response) {
-      logger.error(`Response data:`, err.response.data);
-    }
     throw new Error(`Failed to register Discord commands: ${err.message}`);
   }
 }

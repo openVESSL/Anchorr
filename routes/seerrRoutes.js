@@ -101,11 +101,8 @@ router.get("/seerr-users", authenticateToken, async (req, res) => {
     logger.info(`[SEERR USERS API] ✅ Returning ${users.length} users (real-time)`);
     res.json({ success: true, users, fetchedRealtime: true });
   } catch (err) {
+    // The answer lists Seerr's users, so only the error itself is logged
     logger.error("[SEERR USERS API] Error:", err.message);
-    if (err.response) {
-      logger.error("[SEERR USERS API] Response status:", err.response.status);
-      logger.error("[SEERR USERS API] Response data:", err.response.data);
-    }
     res.status(500).json({ success: false, message: err.message });
   }
 });
