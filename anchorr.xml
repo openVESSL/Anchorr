@@ -20,6 +20,11 @@
   <TemplateURL>https://raw.githubusercontent.com/openVESSL/Anchorr/main/anchorr.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/openVESSL/Anchorr/main/assets/logo.png</Icon>
   <Changes>
+### 2.0.1
+- Requests from members without a linked account never run as another Seerr user
+- Long notifications are cut to Discord's limits instead of being rejected
+- The daily pick interval is limited to 35791 minutes, so it no longer posts every millisecond
+
 ### 2.0.0
 - New dashboard with guided setup: sign in to Jellyfin and Seerr, paste the Discord bot token
 - No Jellyfin Webhook plugin, TMDB or OMDb key needed any more
