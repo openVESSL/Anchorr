@@ -42,6 +42,7 @@ test("an item is ready once Jellyfin identified it", () => {
   assert.equal(hasMetadata({ Type: "Movie", ProviderIds: {} }), false);
   assert.equal(hasMetadata(EPISODE), true, "episodes are placed by series and number");
   assert.equal(hasMetadata({ Type: "Episode", ProviderIds: {} }), false);
+  assert.equal(hasMetadata({ ...EPISODE, SeriesId: undefined, ProviderIds: { Tvdb: "5" } }), false, "an episode needs its series");
 });
 
 // ----- live feed against a fake Jellyfin (HTTP + WebSocket on one port) -----
@@ -119,6 +120,28 @@ test("items without metadata wait, then go out anyway after a few tries", async 
   assert.equal(dispatched.length, 1);
 });
 
+test("an episode waits until Jellyfin links it to its series, even with its own provider IDs", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"] });
+  const dispatched = [];
+  const feed = new JellyfinFeed({ dispatch: async (p) => dispatched.push(p), state: memoryState() });
+  t.after(() => feed.stop());
+  const unlinked = { ...EPISODE, SeriesId: undefined };
+  items = { e1: unlinked, e2: { ...unlinked, Id: "e2", IndexNumber: 2, ProviderIds: { Tvdb: "5" } } };
+
+  feed.enqueue("e1");
+  feed.enqueue("e2");
+  for (let i = 0; i < 6; i++) await feed.processQueue();
+  assert.equal(dispatched.length, 0, "the number of tries does not matter, only the time");
+
+  items.e1 = EPISODE;
+  await feed.processQueue();
+  assert.deepEqual(dispatched.map((p) => [p.ItemId, p.SeriesId]), [["e1", "s1"]], "sent once it is linked");
+
+  t.mock.timers.tick(10 * 60_000);
+  await feed.processQueue();
+  assert.deepEqual(dispatched.map((p) => p.ItemId), ["e1", "e2"], "sent anyway after 10 minutes");
+});
+
 test("catch-up poll: first start announces nothing old, later polls send new items at once", async (t) => {
   const state = memoryState();
   const dispatched = [];
@@ -159,7 +182,7 @@ test("after a restart the first poll looks back, so items still waiting for meta
   const savedSince = () => jellyfin.requests.filter((r) => r.query.has("MinDateLastSaved")).at(-1).query.get("MinDateLastSaved");
   await feed.poll();
   assert.deepEqual(dispatched, ["m1"]);
-  assert.ok(Date.parse(savedSince()) < Date.parse("2026-11-15T10:00:00.000Z"), "the first poll looks back past the cursor");
+  assert.ok(Date.parse(savedSince()) <= Date.parse("2026-11-15T09:50:00.000Z"), "the first poll looks back over the longest wait");
   const cursor = state.get("cursor");
   await feed.poll();
   assert.equal(Date.parse(savedSince()), Date.parse(cursor), "later polls of the same run start at the cursor");
