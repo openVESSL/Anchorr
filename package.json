@@ -1,6 +1,6 @@
 {
   "name": "anchorr",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
