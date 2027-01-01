@@ -506,7 +506,6 @@
     "new_episode": "📺 Neue Folge hinzugefügt!",
     "new_episodes": "📺 {count} neue Folgen hinzugefügt!",
     "new_item": "✨ Neuer Eintrag hinzugefügt",
-    "season_title": "{series} - Staffel {number}",
     "season_name": "Staffel {number}",
     "episode_summary": "Zusammenfassung der Folge",
     "seasons_added": "Hinzugefügte Staffeln",
@@ -519,7 +518,8 @@
     "available_description": "{title} ist jetzt auf Jellyfin verfügbar!",
     "available_fallback_title": "Dein angefragter Inhalt",
     "requested_by": "Angefragt von {users}",
-    "more_items": "…und {count} weitere"
+    "more_items": "…und {count} weitere",
+    "specials": "Specials"
   },
   "embeds": {
     "movie_found": "🎬 Film gefunden:",

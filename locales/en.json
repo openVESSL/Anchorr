@@ -439,7 +439,6 @@
     "new_episode": "📺 New episode added!",
     "new_episodes": "📺 {count} new episodes added!",
     "new_item": "✨ New item added",
-    "season_title": "{series} - Season {number}",
     "season_name": "Season {number}",
     "episode_summary": "Episode Summary",
     "seasons_added": "Seasons Added",
@@ -452,7 +451,8 @@
     "available_description": "{title} is now available on Jellyfin!",
     "available_fallback_title": "Your requested content",
     "requested_by": "Requested by {users}",
-    "more_items": "…and {count} more"
+    "more_items": "…and {count} more",
+    "specials": "Specials"
   },
   "embeds": {
     "movie_found": "🎬 Movie found:",
