@@ -86,3 +86,43 @@ test("short texts stay exactly as they are", (t) => {
   assert.equal(json.title, "The Matrix (1999)");
   assert.ok(json.fields.some((f) => f.value === "Neo wakes up."));
 });
+
+const SHOW = { ItemId: "x1", ServerId: "srv", SeriesId: "s9", SeriesName: "Show" };
+const build = (data, batch = {}, details = null) => buildItemNotification({ ...SHOW, ...data }, { details, omdb: null, imdbId: null, batch });
+const listOf = (post) => post.embed.toJSON().fields.at(-1).value;
+
+test("season 0 is called Specials, and number 0 is not replaced by 1", (t) => {
+  t.after(applyConfig({ JELLYFIN_BASE_URL: "https://jf.example.com", LANGUAGE: "en" }));
+  assert.equal(build({ ItemType: "Season", Name: "Specials", SeasonNumber: 0, IndexNumber: 0 }).title, "Show - Specials");
+  assert.equal(build({ ItemType: "Season", Name: "Season 2", SeasonNumber: 2 }).title, "Show - Season 2");
+  assert.equal(build({ ItemType: "Season", Name: "Unknown" }).title, "Show - Season ?", "a missing number stays unknown");
+  assert.equal(build({ ItemType: "Episode", Name: "Extra", SeasonNumber: 0, EpisodeNumber: 5 }).title, "Show - S00E05");
+  assert.equal(build({ ItemType: "Episode", Name: "Pilot", SeasonNumber: 1, EpisodeNumber: 0 }).title, "Show - S01E00");
+
+  const episodes = [{ SeasonNumber: 0, EpisodeNumber: 1, Name: "A" }, { SeasonNumber: 0, EpisodeNumber: 2, Name: "B" }];
+  const post = build({ ItemType: "Episode", SeasonNumber: 0 }, { episodeCount: 2, episodeDetails: { episodes } });
+  assert.equal(listOf(post), "**S00E01**: A\n**S00E02**: B");
+});
+
+test("grouped posts show the year of the show, or none", (t) => {
+  t.after(applyConfig({ JELLYFIN_BASE_URL: "https://jf.example.com", LANGUAGE: "en" }));
+  const seasons = { seasonCount: 2, seasonDetails: { seasons: [{ SeasonNumber: 20 }, { SeasonNumber: 21 }] } };
+  const episodes = { episodeCount: 2, episodeDetails: { episodes: [{ EpisodeNumber: 1 }, { EpisodeNumber: 2 }] } };
+  const details = { first_air_date: "2004-09-22" };
+  assert.equal(build({ ItemType: "Season", Year: 2021 }, seasons, details).title, "Show (2004)");
+  assert.equal(build({ ItemType: "Episode", Year: 2021 }, episodes, details).title, "Show (2004)");
+  assert.equal(build({ ItemType: "Season", Year: 2021 }, seasons).title, "Show");
+  assert.equal(build({ ItemType: "Episode" }, episodes, { first_air_date: "" }).title, "Show");
+});
+
+test("the season list names a season once, unless it has a name of its own", (t) => {
+  t.after(applyConfig({ JELLYFIN_BASE_URL: "https://jf.example.com", LANGUAGE: "en" }));
+  const seasons = [
+    { SeasonNumber: 2, Name: "The Return" },
+    { SeasonNumber: 1, Name: "Season 1" },
+    { SeasonNumber: 0, IndexNumber: 0, Name: "Specials" },
+    { SeasonNumber: 3 },
+  ];
+  const post = build({ ItemType: "Season" }, { seasonCount: 4, seasonDetails: { seasons } });
+  assert.equal(listOf(post), "**Specials**\n**Season 1**\n**Season 2**: The Return\n**Season 3**");
+});

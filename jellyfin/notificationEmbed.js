@@ -84,26 +84,34 @@ function summaryHeading(itemType, omdb) {
   return t("embeds.summary");
 }
 
-function headingOf(data, { episodeCount, episodeDetails, seasonCount, seasonDetails }) {
+const seasonNumberOf = (season) => season.SeasonNumber ?? season.IndexNumber;
+const pad = (n) => String(n).padStart(2, "0");
+
+/** "Season 2", or "Specials" for season 0. */
+function seasonLabel(number) {
+  return number === 0 ? t("notifications.specials") : t("notifications.season_name", { number: number ?? "?" });
+}
+
+function headingOf(data, details, { episodeCount, episodeDetails, seasonCount, seasonDetails }) {
   const name = cleanTitle(data.Name);
   // Series items have no SeriesName
   const series = cleanTitle(data.SeriesName || data.Name) || t("notifications.unknown_series");
   const year = data.Year || "?";
+  // A season's or episode's own year is not the show's year
+  const showYear = details?.first_air_date?.slice(0, 4);
+  const groupTitle = showYear ? `${series} (${showYear})` : series;
   switch (data.ItemType) {
     case "Movie":
       return { author: t("notifications.new_movie"), title: `${name || t("embeds.unknown_title")} (${year})` };
     case "Series":
       return { author: t("notifications.new_show"), title: `${series} (${year})` };
     case "Season":
-      if (seasonCount > 1 && seasonDetails) return { author: t("notifications.new_seasons", { count: seasonCount }), title: `${series} (${year})` };
-      return {
-        author: t("notifications.new_season"),
-        title: t("notifications.season_title", { series, number: data.SeasonNumber || data.IndexNumber || "?" }),
-      };
+      if (seasonCount > 1 && seasonDetails) return { author: t("notifications.new_seasons", { count: seasonCount }), title: groupTitle };
+      return { author: t("notifications.new_season"), title: `${series} - ${seasonLabel(seasonNumberOf(data))}` };
     case "Episode": {
-      if (episodeCount > 1 && episodeDetails) return { author: t("notifications.new_episodes", { count: episodeCount }), title: `${series} (${year})` };
-      const season = String(data.SeasonNumber || 1).padStart(2, "0");
-      const episode = String(data.EpisodeNumber || data.IndexNumber || 1).padStart(2, "0");
+      if (episodeCount > 1 && episodeDetails) return { author: t("notifications.new_episodes", { count: episodeCount }), title: groupTitle };
+      const season = pad(data.SeasonNumber ?? 1);
+      const episode = pad(data.EpisodeNumber ?? data.IndexNumber ?? 1);
       return { author: t("notifications.new_episode"), title: `${series} - S${season}E${episode}` };
     }
     default:
@@ -124,12 +132,11 @@ function addBatchList(embed, data, { episodeCount, episodeDetails, seasonCount, 
   if (data.ItemType === "Season") {
     const name = t("notifications.seasons_added");
     if (seasonCount > 1 && seasonDetails && seasonDetails.seasons.length <= MAX_LISTED) {
-      const number = (s) => s.SeasonNumber || s.IndexNumber || 0;
       const list = [...seasonDetails.seasons]
-        .sort((a, b) => number(a) - number(b))
+        .sort((a, b) => (seasonNumberOf(a) ?? 0) - (seasonNumberOf(b) ?? 0))
         .map((s) => {
-          const n = s.SeasonNumber || s.IndexNumber || "?";
-          return `**${t("notifications.season_name", { number: n })}**: ${s.Name || t("notifications.season_name", { number: n })}`;
+          const label = seasonLabel(seasonNumberOf(s));
+          return s.Name && s.Name !== label ? `**${label}**: ${s.Name}` : `**${label}**`;
         });
       embed.addFields({ name, value: joinLines(list, FIELD_MAX), inline: false });
     } else if (seasonCount > MAX_LISTED) {
@@ -142,9 +149,7 @@ function addBatchList(embed, data, { episodeCount, episodeDetails, seasonCount, 
       const list = [...episodeDetails.episodes]
         .sort((a, b) => (a.EpisodeNumber || 0) - (b.EpisodeNumber || 0))
         .map((ep) => {
-          const s = String(ep.SeasonNumber || 1).padStart(2, "0");
-          const e = String(ep.EpisodeNumber || 0).padStart(2, "0");
-          return `**S${s}E${e}**: ${ep.Name || t("notifications.unknown_episode")}`;
+          return `**S${pad(ep.SeasonNumber ?? 1)}E${pad(ep.EpisodeNumber ?? 0)}**: ${ep.Name || t("notifications.unknown_episode")}`;
         });
       embed.addFields({ name, value: joinLines(list, FIELD_MAX), inline: false });
     } else if (episodeCount > MAX_LISTED) {
@@ -164,7 +169,7 @@ export function buildItemNotification(data, { details, omdb, imdbId, batch }) {
   const rating = omdb?.imdbRating ? `${omdb.imdbRating}/10` : t("embeds.not_available");
   const genreList = clip(Array.isArray(data.Genres) ? data.Genres.join(", ") : data.Genres || omdb?.Genre || t("embeds.unknown"), FIELD_MAX);
   const overview = clip(data.Overview?.trim() || omdb?.Plot || t("embeds.no_description"), FIELD_MAX);
-  const heading = headingOf(data, batch);
+  const heading = headingOf(data, details, batch);
   const author = clip(heading.author, TITLE_MAX);
   const title = clip(heading.title, TITLE_MAX);
 

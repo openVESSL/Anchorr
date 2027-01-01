@@ -191,7 +191,7 @@ test("episodes of one series are batched into a single post after the debounce",
   const [embed] = post.embeds;
   assert.equal(post.channelId, "chan-ep");
   assert.equal(embed.author.name, "📺 3 new episodes added!");
-  assert.equal(embed.title, "Show (2021)");
+  assert.equal(embed.title, "Show", "the year of an episode is not shown as the year of the show");
   assert.equal(embed.color, BLUE);
   const runtime = embed.fields.find((f) => f.name === "Runtime");
   assert.equal(runtime.value, "00:42:00");
