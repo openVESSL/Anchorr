@@ -51,7 +51,7 @@ Anchorr connects three things you already run: **Jellyfin**, **Seerr** and a **D
 - Sign in with your Jellyfin administrator account, or an optional local account
 - Download a backup of the configuration and restore it, on the same or a new install
 - All four [Catppuccin](https://catppuccin.com) flavors with a choice of accent color (Macchiato by default)
-- English, German, French and Swedish for the dashboard and every bot message, Japanese for bot messages; titles, overviews and genres come in the bot's language when TMDB has a translation
+- English, German, French, Swedish and Japanese for the dashboard and every bot message; titles, overviews and genres come in the bot's language when TMDB has a translation
 
 ## Requirements
 
