@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [2.0.2] - 2027-01-01
+## [2.0.2] - 2027-01-02
+
+### Added
+
+- **Japanese bot messages.** Choose 日本語 as the bot language in Settings. The dashboard itself is not translated yet. Thanks to @dopasum (#172).
 
 ### Fixed
 

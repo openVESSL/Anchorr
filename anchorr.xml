@@ -23,6 +23,7 @@
 ### 2.0.2
 - Large season imports are grouped into one post instead of one post per episode
 - Specials are announced as "Specials", and grouped posts show the year of the show
+- Japanese bot messages
 - Security updates for ws and semver
 
 ### 2.0.1
