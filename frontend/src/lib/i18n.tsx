@@ -4,6 +4,7 @@ import { createContext, useContext, useState, type ReactNode } from "react"
 
 import de from "@/i18n/de.json"
 import fr from "@/i18n/fr.json"
+import ja from "@/i18n/ja.json"
 import sv from "@/i18n/sv.json"
 
 export const LANGUAGES = [
@@ -11,11 +12,12 @@ export const LANGUAGES = [
   { code: "de", name: "Deutsch" },
   { code: "fr", name: "Français" },
   { code: "sv", name: "Svenska" },
+  { code: "ja", name: "日本語" },
 ] as const
 
 export type Language = (typeof LANGUAGES)[number]["code"]
 
-const TABLES: Record<Language, Record<string, string>> = { en: {}, de, fr, sv }
+const TABLES: Record<Language, Record<string, string>> = { en: {}, de, fr, sv, ja }
 
 function initialLanguage(): Language {
   try {
