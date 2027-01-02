@@ -432,7 +432,6 @@
     "new_episode": "📺 Nytt avsnitt tillagt!",
     "new_episodes": "📺 {count} nya avsnitt tillagda!",
     "new_item": "✨ Nytt objekt tillagt",
-    "season_title": "{series} - Säsong {number}",
     "season_name": "Säsong {number}",
     "episode_summary": "Sammanfattning av avsnittet",
     "seasons_added": "Tillagda säsonger",
@@ -445,7 +444,8 @@
     "available_description": "{title} finns nu på Jellyfin!",
     "available_fallback_title": "Innehållet du bad om",
     "requested_by": "Efterfrågad av {users}",
-    "more_items": "…och {count} till"
+    "more_items": "…och {count} till",
+    "specials": "Specialavsnitt"
   },
   "embeds": {
     "movie_found": "🎬 Film hittad:",

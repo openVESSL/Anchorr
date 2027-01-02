@@ -25,13 +25,14 @@ const ITEM_FIELDS =
   "ProviderIds,Overview,Genres,Path,ProductionYear,RunTimeTicks,DateCreated,SeriesName,SeriesId,SeasonId,IndexNumber,ParentIndexNumber,IndexNumberEnd";
 const METADATA_WAIT_MS = 30_000;
 const MAX_METADATA_ATTEMPTS = 4; // then sent with whatever Jellyfin has
+const MAX_SERIES_LINK_WAIT_MS = 10 * 60_000; // seasons and episodes wait this long for their series
 const POLL_INTERVAL_MS = Number(process.env.JELLYFIN_POLLING_INTERVAL) || 60_000;
 const MAX_RECONNECT_DELAY_MS = 60_000;
 const RECENT_DISPATCH_LIMIT = 2000;
 const NEVER_TTL_MS = 100 * 365 * 24 * 60 * 60 * 1000;
 const CURSOR_KEY = "cursor";
 // Items still waiting for metadata live only in memory: after a restart, look back this far
-const RESTART_LOOKBACK_MS = METADATA_WAIT_MS * MAX_METADATA_ATTEMPTS + POLL_INTERVAL_MS;
+const RESTART_LOOKBACK_MS = MAX_SERIES_LINK_WAIT_MS + METADATA_WAIT_MS + POLL_INTERVAL_MS;
 // Jellyfin's DateCreated is the file's creation time (often when the download started), not
 // when the item reached the library. It only tells old items that were saved again (metadata
 // refresh) from new ones, so it gets a wide margin.
@@ -84,11 +85,21 @@ export function toWebhookPayload(item, baseUrl) {
   return Object.fromEntries(Object.entries(payload).filter(([, v]) => v !== undefined && v !== null && v !== ""));
 }
 
+const isSeriesChild = (item) => item.Type === "Season" || item.Type === "Episode";
+
 /** True once Jellyfin has identified the item, so the notification gets proper metadata. */
 export function hasMetadata(item) {
-  if (Object.values(item.ProviderIds || {}).some(Boolean)) return true;
-  // Seasons and episodes often carry no provider IDs of their own
-  return (item.Type === "Season" || item.Type === "Episode") && Boolean(item.SeriesId) && item.IndexNumber != null;
+  const hasProviderId = Object.values(item.ProviderIds || {}).some(Boolean);
+  // Without a SeriesId a season or episode cannot be grouped, even if it has provider IDs
+  if (isSeriesChild(item)) return Boolean(item.SeriesId) && (hasProviderId || item.IndexNumber != null);
+  return hasProviderId;
+}
+
+/** True while an item Jellyfin has not finished identifying should stay in the queue. */
+function shouldKeepWaiting(item, { attempts, since }) {
+  if (hasMetadata(item)) return false;
+  if (isSeriesChild(item) && !item.SeriesId) return Date.now() - since < MAX_SERIES_LINK_WAIT_MS;
+  return attempts < MAX_METADATA_ATTEMPTS;
 }
 
 export class JellyfinFeed {
@@ -102,7 +113,7 @@ export class JellyfinFeed {
     this.dispatch = dispatch;
     this.state = state ?? new PersistentMap("jellyfin-feed", NEVER_TTL_MS);
     this.WebSocketImpl = WebSocketImpl;
-    this.pending = new Map(); // itemId -> attempts so far
+    this.pending = new Map(); // itemId -> { attempts, since }
     this.recentlyDispatched = new Set();
     this.running = false;
     this.ws = null;
@@ -227,7 +238,7 @@ export class JellyfinFeed {
 
   enqueue(itemId) {
     if (this.pending.has(itemId) || this.recentlyDispatched.has(itemId)) return;
-    this.pending.set(itemId, 0);
+    this.pending.set(itemId, { attempts: 0, since: Date.now() });
     if (!this.queueTimer) {
       this.queueTimer = this.later(METADATA_WAIT_MS, () => {
         this.queueTimer = null;
@@ -274,15 +285,13 @@ export class JellyfinFeed {
 
     for (const id of ids) {
       const item = byId.get(id);
-      const attempts = this.pending.get(id) + 1;
+      const waiting = this.pending.get(id);
+      waiting.attempts++;
       if (!item || !NOTIFY_TYPES.has(item.Type)) {
         this.pending.delete(id); // removed again, or a folder/person/etc.
         continue;
       }
-      if (!hasMetadata(item) && attempts < MAX_METADATA_ATTEMPTS) {
-        this.pending.set(id, attempts);
-        continue;
-      }
+      if (shouldKeepWaiting(item, waiting)) continue;
       this.pending.delete(id);
       this.remember(id);
       try {

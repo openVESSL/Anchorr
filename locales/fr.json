@@ -372,7 +372,6 @@
     "new_episode": "📺 Nouvel épisode ajouté !",
     "new_episodes": "📺 {count} nouveaux épisodes ajoutés !",
     "new_item": "✨ Nouvel élément ajouté",
-    "season_title": "{series} - Saison {number}",
     "season_name": "Saison {number}",
     "episode_summary": "Résumé de l'épisode",
     "seasons_added": "Saisons ajoutées",
@@ -385,7 +384,8 @@
     "available_description": "{title} est maintenant disponible sur Jellyfin !",
     "available_fallback_title": "Le contenu demandé",
     "requested_by": "Demandé par {users}",
-    "more_items": "…et {count} de plus"
+    "more_items": "…et {count} de plus",
+    "specials": "Épisodes spéciaux"
   },
   "embeds": {
     "movie_found": "🎬 Film trouvé :",

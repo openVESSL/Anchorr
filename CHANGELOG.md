@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.0.2] - 2027-01-02
+
+### Added
+
+- **Japanese bot messages.** Choose 日本語 as the bot language in Settings. The dashboard itself is not translated yet. Thanks to @dopasum (#172).
+
+### Fixed
+
+- **Large season imports are one post again.** Episodes wait up to 10 minutes until Jellyfin has linked them to their series, instead of being posted one by one.
+- **Specials are named correctly.** Season 0 is announced as "Specials" instead of "Season ?", and numbers such as S00E05 or S01E00 are no longer changed to 1.
+- **Grouped posts show the year of the show.** They no longer show the year of a new season or "(?)". Without a year from Seerr, it is left out.
+- **Season lists no longer repeat themselves.** "Season 2020: Season 2020" is now "Season 2020".
+
+### Security
+
+- Updated `ws` (high) and `semver` (moderate) to fix new denial of service advisories.
+
+No configuration change is needed.
+
+---
+
 ## [2.0.1] - 2026-12-03
 
 ### Fixed
